@@ -152,6 +152,17 @@ const app = new Hono();
 
 app.get('/', (c) => c.text('Neon contacts MCP server — connect an MCP client to POST /mcp'));
 
+// Optional bearer-token gate. The function URL is public, so set MCP_TOKEN to
+// require `Authorization: Bearer <token>` on every MCP request; leave it unset
+// to keep the endpoint open (demo mode).
+app.use('/mcp', async (c, next) => {
+  const token = process.env.MCP_TOKEN;
+  if (token && c.req.header('authorization') !== `Bearer ${token}`) {
+    return c.json({ error: 'unauthorized' }, 401);
+  }
+  await next();
+});
+
 app.all('/mcp', async (c) => {
   if (!mcpServer.isConnected()) {
     await mcpServer.connect(transport);
